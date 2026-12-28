@@ -1,0 +1,12 @@
+{
+  "appId": "com.dilduck.muzioept",
+  "appName": "MuzioEPT",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true,
+    "allowNavigation": [
+      "*"
+    ]
+  }
+}
