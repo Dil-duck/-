@@ -32,6 +32,12 @@ jobs:
           cp android_native/MainActivity.java android/app/src/main/java/com/dilduck/muzioept/MainActivity.java
           cp android_native/MediaLibraryPlugin.java android/app/src/main/java/com/dilduck/muzioept/MediaLibraryPlugin.java
           python3 - << 'PYEOF'
+          jp = "android/app/src/main/java/com/dilduck/muzioept/MediaLibraryPlugin.java"
+          jtxt = open(jp, "r", encoding="utf-8").read()
+          jtxt = jtxt.replace(r'disp.replaceAll("\.[^.]+$", "")', r'disp.replaceAll("\\.[^.]+$", "")')
+          jtxt = jtxt.replace(r'filename.replaceAll("[\\/:*?"<>|]+", "_")', r'filename.replaceAll("[\\\\/:*?\"<>|]+", "_")')
+          open(jp, "w", encoding="utf-8").write(jtxt)
+
           p = "android/app/src/main/AndroidManifest.xml"
           txt = open(p, "r", encoding="utf-8").read()
           perms = [
