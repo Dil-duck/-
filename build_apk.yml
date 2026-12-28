@@ -1,0 +1,65 @@
+name: Build MuzioEPT Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+      - name: Prepare Android Project
+        run: |
+          npm install
+          npx cap add android
+          npx cap sync android
+      - name: Configure Native Music Scanner and Permissions
+        run: |
+          mkdir -p android/app/src/main/java/com/dilduck/muzioept
+          cp android_native/MainActivity.java android/app/src/main/java/com/dilduck/muzioept/MainActivity.java
+          cp android_native/MediaLibraryPlugin.java android/app/src/main/java/com/dilduck/muzioept/MediaLibraryPlugin.java
+          python3 - << 'PYEOF'
+          p = "android/app/src/main/AndroidManifest.xml"
+          txt = open(p, "r", encoding="utf-8").read()
+          perms = [
+              '<uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />',
+              '<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
+              '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />',
+              '<uses-permission android:name="android.permission.WAKE_LOCK" />',
+          ]
+          ins = "
+    ".join(x for x in perms if x not in txt)
+          if ins:
+              txt = txt.replace("<application", ins + "
+
+    <application", 1)
+          if 'usesCleartextTraffic' not in txt:
+              txt = txt.replace("<application", '<application android:usesCleartextTraffic="true" android:requestLegacyExternalStorage="true"', 1)
+          open(p, "w", encoding="utf-8").write(txt)
+          PYEOF
+      - name: Set App Icon
+        run: |
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for d in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+            mkdir -p android/app/src/main/res/$d
+            cp cat_icon_512.png android/app/src/main/res/$d/ic_launcher.png
+            cp cat_icon_512.png android/app/src/main/res/$d/ic_launcher_round.png
+          done
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MuzioEPT-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
